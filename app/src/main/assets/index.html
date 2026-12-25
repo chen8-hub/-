@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>番茄钟学习</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#fff7f2;color:#33231d;padding-bottom:74px;position:relative;min-height:100vh}header,.page,nav{position:relative;z-index:2}#bgMedia{position:fixed;inset:0;z-index:0;overflow:hidden;display:none}#bgMedia img,#bgMedia video{width:100%;height:100%;object-fit:cover}#bgShade{position:fixed;inset:0;z-index:1;background:#fff7f2;opacity:0;pointer-events:none}.bgBtn{position:absolute;right:18px;top:16px;padding:9px 14px;font-size:14px;background:rgba(255,255,255,.88)}
+header{padding:18px 20px 6px}h1{margin:0;font-size:24px}.sub{color:#9a7b6d;font-size:13px;margin-top:4px}
+.page{display:none;padding:14px 18px}.page.on{display:block}
+.ring{width:270px;height:270px;margin:16px auto;border-radius:50%;background:conic-gradient(#e8452c var(--p,0%),#f3ddd2 0);display:flex;align-items:center;justify-content:center}
+.inner{width:232px;height:232px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#tree{font-size:52px}#time{font-size:44px;font-weight:700}#mode{color:#9a7b6d;font-size:14px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+button{border:0;border-radius:999px;padding:12px 22px;font-size:16px;background:#f3ddd2;color:#7a3b2a}
+button.main{background:#e8452c;color:#fff;font-weight:700;padding:14px 38px}button.sel{background:#33231d;color:#fff}
+input,select{width:100%;padding:13px;border:1px solid #ecd5c8;border-radius:12px;font-size:16px;background:#fff;margin-bottom:10px}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.card .t{flex:1}.done .t{text-decoration:line-through;color:#b09a8e}.tag{font-size:12px;background:#ffe9e0;color:#c2410c;padding:3px 8px;border-radius:999px}
+.small{padding:8px 14px;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #f0ded2;display:flex}
+nav button{flex:1;background:none;border-radius:0;padding:14px 0 18px;font-size:15px;color:#9a7b6d}
+nav button.on{color:#e8452c;font-weight:700}
+.stat{display:flex;gap:10px}.stat .card{flex:1;flex-direction:column;text-align:center}.big{font-size:30px;font-weight:700;color:#e8452c}
+#forest{font-size:34px;letter-spacing:4px;word-break:break-all}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center}
+.modal.on{display:flex}.box{background:#fff;border-radius:18px;padding:20px;width:86%;max-width:340px}
+.box button{display:block;width:100%;margin:8px 0}
+</style></head><body>
+<div id="bgMedia"></div><div id="bgShade"></div><header><button class="bgBtn" id="bgBtn">🖼 换背景</button><h1>🍅 番茄钟学习</h1><div class="sub" id="today"></div></header>
+<section class="page on" id="p-focus">
+ <div class="ring" id="ring"><div class="inner"><div id="tree">🌱</div><div id="time">25:00</div><div id="mode">专注 · 选个任务开始种树</div></div></div>
+ <div class="row" id="dur"><button data-m="15">15分</button><button data-m="25" class="sel">25分</button><button data-m="45">45分</button><button data-m="60">60分</button></div>
+ <select id="taskSel"><option value="">不选任务，直接专注</option></select>
+ <div class="row"><button class="main" id="startBtn">开始专注</button><button id="giveBtn" style="display:none">放弃</button></div>
+ <p class="sub" style="text-align:center">专注完成种活一棵树，放弃树会枯掉。休息 5 分钟。</p>
+</section>
+<section class="page" id="p-tasks">
+ <input id="taskIn" placeholder="输入学习任务，如：背英语单词">
+ <select id="tagSel"><option>语文</option><option>数学</option><option>英语</option><option>其他</option></select>
+ <button class="main" id="addBtn" style="width:100%">添加任务</button>
+ <div style="height:14px"></div><div id="taskList"></div>
+</section>
+<section class="page" id="p-stats">
+ <div class="stat">
+  <div class="card"><div class="big" id="sMin">0</div><div>今日专注分钟</div></div>
+  <div class="card"><div class="big" id="sPom">0</div><div>今日番茄数</div></div>
+  <div class="card"><div class="big" id="sDone">0</div><div>完成任务</div></div>
+ </div>
+ <div class="card" style="flex-direction:column;align-items:flex-start"><b>今日森林</b><div id="forest"></div></div>
+ <div class="card" style="flex-direction:column;align-items:flex-start"><b>学习记录</b><div id="log" style="width:100%"></div></div>
+</section>
+<div class="modal" id="modal"><div class="box"><b>为什么中断？记下来复盘</b>
+ <button data-r="玩手机分心">📱 玩手机分心</button><button data-r="太累了">😴 太累了</button>
+ <button data-r="有事打断">🔔 有事打断</button><button data-r="任务太难">🧩 任务太难</button>
+ <button id="cancelGive">继续专注</button></div></div>
+<div class="modal" id="bgModal" style="z-index:9"><div class="box"><b>换背景</b>
+<button id="pickImg">选照片</button><button id="pickVid">选视频</button>
+<label class="sub">遮罩浓度</label><input type="range" id="shadeR" min="0" max="85" value="35">
+<label class="sub">背景模糊</label><input type="range" id="blurR" min="0" max="12" value="0">
+<button id="bgSound">视频声音：关</button><button id="bgReset">恢复默认背景</button><button id="bgClose">关闭</button>
+<p class="sub">背景只在本次打开期间显示，不上传。</p></div></div>
+<input type="file" id="bgFile" accept="image/*,video/*" style="display:none">
+<nav><button class="on" data-p="p-focus">🍅 专注</button><button data-p="p-tasks">✅ 任务</button><button data-p="p-stats">📊 统计</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+let db=JSON.parse(localStorage.getItem('pomodoro')||'{"tasks":[],"records":[]}');
+const save=()=>localStorage.setItem('pomodoro',JSON.stringify(db));
+const todayStr=()=>new Date().toDateString();
+$('today').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));render();});
+let focusMin=25,left=25*60,total=25*60,timer=null,phase='focus',running=false;
+document.querySelectorAll('#dur button').forEach(b=>b.onclick=()=>{if(running)return;
+ document.querySelectorAll('#dur button').forEach(x=>x.classList.toggle('sel',x===b));
+ focusMin=+b.dataset.m;left=total=focusMin*60;phase='focus';draw();});
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function draw(){$('time').textContent=fmt(left);
+ $('ring').style.setProperty('--p',((1-left/total)*100)+'%');
+ const p=1-left/total;
+ $('tree').textContent=phase==='break'?'☕':p<.25?'🌱':p<.6?'🌿':p<.95?'🪴':'🌳';
+ $('mode').textContent=phase==='break'?'休息一下':running?'专注中，树在长大':'专注 · 选个任务开始种树';
+ $('startBtn').textContent=running?'暂停':(left<total?'继续':'开始专注');
+ $('giveBtn').style.display=running&&phase==='focus'?'':'none';}
+function beep(){try{const c=new(window.AudioContext||window.webkitAudioContext)();
+ [880,660,880].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();
+ o.frequency.value=f;o.connect(g);g.connect(c.destination);
+ g.gain.setValueAtTime(.25,c.currentTime+i*.35);o.start(c.currentTime+i*.35);o.stop(c.currentTime+i*.35+.3);});}catch(e){}
+ if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+function tick(){left--;if(left<=0){clearInterval(timer);running=false;beep();
+ if(phase==='focus'){db.records.push({d:todayStr(),min:focusMin,ok:true,task:$('taskSel').value});save();
+  phase='break';left=total=5*60;alert('🎉 番茄完成，种活一棵树！休息5分钟');}
+ else{phase='focus';left=total=focusMin*60;alert('休息结束，开始下一个番茄');}}
+ draw();}
+$('startBtn').onclick=()=>{if(running){clearInterval(timer);running=false;}
+ else{running=true;timer=setInterval(tick,1000);}draw();};
+$('giveBtn').onclick=()=>$('modal').classList.add('on');
+$('cancelGive').onclick=()=>$('modal').classList.remove('on');
+document.querySelectorAll('#modal [data-r]').forEach(b=>b.onclick=()=>{
+ clearInterval(timer);running=false;$('modal').classList.remove('on');
+ db.records.push({d:todayStr(),min:Math.round((total-left)/60),ok:false,reason:b.dataset.r,task:$('taskSel').value});save();
+ phase='focus';left=total=focusMin*60;alert('树枯掉了🥀 原因已记录：'+b.dataset.r);let bgUrl=null,bgVideo=null;
+$('bgBtn').onclick=()=>$('bgModal').classList.add('on');
+$('bgClose').onclick=()=>$('bgModal').classList.remove('on');
+$('pickImg').onclick=()=>{$('bgFile').accept='image/*';$('bgFile').click();};
+$('pickVid').onclick=()=>{$('bgFile').accept='video/*';$('bgFile').click();};
+function setBg(file){if(!file)return;if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl=URL.createObjectURL(file);
+ const box=$('bgMedia');box.innerHTML='';box.style.display='block';
+ if(file.type.startsWith('video/')){bgVideo=document.createElement('video');bgVideo.src=bgUrl;bgVideo.autoplay=true;bgVideo.loop=true;bgVideo.muted=true;bgVideo.playsInline=true;box.append(bgVideo);bgVideo.play().catch(()=>{});}
+ else{bgVideo=null;const im=document.createElement('img');im.src=bgUrl;box.append(im);}
+ applyBg();$('bgModal').classList.remove('on');}
+function applyBg(){$('bgShade').style.opacity=$('shadeR').value/100;
+ const m=$('bgMedia').firstChild;if(m)m.style.filter='blur('+$('blurR').value+'px)';}
+$('bgFile').onchange=e=>setBg(e.target.files[0]);
+$('shadeR').oninput=applyBg;$('blurR').oninput=applyBg;
+$('bgSound').onclick=()=>{if(bgVideo){bgVideo.muted=!bgVideo.muted;$('bgSound').textContent='视频声音：'+(bgVideo.muted?'关':'开');}};
+$('bgReset').onclick=()=>{if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl=null;bgVideo=null;$('bgMedia').innerHTML='';$('bgMedia').style.display='none';$('bgShade').style.opacity=0;$('bgModal').classList.remove('on');};
+draw();render();});
+$('addBtn').onclick=()=>{const v=$('taskIn').value.trim();if(!v)return;
+ db.tasks.push({t:v,tag:$('tagSel').value,done:false});$('taskIn').value='';save();render();};
+function render(){
+ const list=$('taskList');list.innerHTML=db.tasks.length?'':'<p class="sub">还没有任务，先添加一个</p>';
+ db.tasks.forEach((t,i)=>{const d=document.createElement('div');d.className='card'+(t.done?' done':'');
+  d.innerHTML='<div class="t"></div><span class="tag"></span>';
+  d.querySelector('.t').textContent=t.t;d.querySelector('.tag').textContent=t.tag;
+  const go=document.createElement('button');go.className='small';go.textContent='去专注';
+  go.onclick=()=>{$('taskSel').value=t.t;document.querySelector('[data-p="p-focus"]').click();};
+  const ok=document.createElement('button');ok.className='small';ok.textContent=t.done?'恢复':'打卡';
+  ok.onclick=()=>{t.done=!t.done;save();render();};
+  const del=document.createElement('button');del.className='small';del.textContent='删除';
+  del.onclick=()=>{db.tasks.splice(i,1);save();render();};
+  d.append(go,ok,del);list.append(d);});
+ const sel=$('taskSel'),cur=sel.value;
+ sel.innerHTML='<option value="">不选任务，直接专注</option>';
+ db.tasks.filter(t=>!t.done).forEach(t=>{const o=document.createElement('option');o.value=o.textContent=t.t;sel.append(o);});
+ sel.value=cur;
+ const rec=db.records.filter(r=>r.d===todayStr());
+ $('sMin').textContent=rec.filter(r=>r.ok).reduce((a,r)=>a+r.min,0);
+ $('sPom').textContent=rec.filter(r=>r.ok).length;
+ $('sDone').textContent=db.tasks.filter(t=>t.done).length;
+ $('forest').textContent=rec.length?rec.map(r=>r.ok?'🌳':'🥀').join(''):'还没有树，开始第一个番茄吧';
+ $('log').innerHTML=rec.length?rec.slice().reverse().map(r=>
+  '<p>'+(r.ok?'🌳 完成 '+r.min+' 分钟':'🥀 中断（'+(r.reason||'')+'）')+(r.task?' · '+r.task.replace(/</g,'&lt;'):'')+'</p>').join('')
+  :'<p class="sub">今天还没有记录</p>';}
+let bgUrl=null,bgVideo=null;
+$('bgBtn').onclick=()=>$('bgModal').classList.add('on');
+$('bgClose').onclick=()=>$('bgModal').classList.remove('on');
+$('pickImg').onclick=()=>{$('bgFile').accept='image/*';$('bgFile').click();};
+$('pickVid').onclick=()=>{$('bgFile').accept='video/*';$('bgFile').click();};
+function setBg(file){if(!file)return;if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl=URL.createObjectURL(file);
+ const box=$('bgMedia');box.innerHTML='';box.style.display='block';
+ if(file.type.startsWith('video/')){bgVideo=document.createElement('video');bgVideo.src=bgUrl;bgVideo.autoplay=true;bgVideo.loop=true;bgVideo.muted=true;bgVideo.playsInline=true;box.append(bgVideo);bgVideo.play().catch(()=>{});}
+ else{bgVideo=null;const im=document.createElement('img');im.src=bgUrl;box.append(im);}
+ applyBg();$('bgModal').classList.remove('on');}
+function applyBg(){$('bgShade').style.opacity=$('shadeR').value/100;
+ const m=$('bgMedia').firstChild;if(m)m.style.filter='blur('+$('blurR').value+'px)';}
+$('bgFile').onchange=e=>setBg(e.target.files[0]);
+$('shadeR').oninput=applyBg;$('blurR').oninput=applyBg;
+$('bgSound').onclick=()=>{if(bgVideo){bgVideo.muted=!bgVideo.muted;$('bgSound').textContent='视频声音：'+(bgVideo.muted?'关':'开');}};
+$('bgReset').onclick=()=>{if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl=null;bgVideo=null;$('bgMedia').innerHTML='';$('bgMedia').style.display='none';$('bgShade').style.opacity=0;$('bgModal').classList.remove('on');};
+draw();render();
+</script></body></html>
